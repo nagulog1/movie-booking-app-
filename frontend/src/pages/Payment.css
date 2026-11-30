@@ -1,227 +1,198 @@
-.payment-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px 20px;
-}
-
-.payment-content {
-  display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 40px;
-}
-
-.payment-left {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(8, 145, 178, 0.2);
-}
-
-.payment-title {
-  font-size: 28px;
-  font-weight: 700;
-  margin-bottom: 24px;
-  color: var(--text);
-}
-
-.payment-method-selector {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+.pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-bottom: 28px;
   margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
 }
 
-.method-btn {
-  padding: 16px 12px;
-  background: white;
-  border: 2px solid #e5e7eb;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
+.pay-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 56px;
+  align-items: start;
+}
+
+.pay-form {
+  max-width: 520px;
+}
+
+.methods {
+  border: 0;
+}
+
+.methods legend {
+  margin-bottom: 14px;
+}
+
+.method-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.method {
+  position: relative;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.method:hover {
+  border-color: var(--ink);
+}
+
+.method input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.method-label {
+  font-weight: 700;
+}
+
+.method-hint {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.method:has(input:checked) {
+  border-color: var(--velvet);
+  box-shadow: inset 0 0 0 1px var(--velvet);
+  background: #fbf6fa;
+}
+
+.method:has(input:focus-visible) {
+  outline: 3px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+.pay-fields {
+  margin-top: 28px;
+}
+
+.pay-error {
+  margin-top: 20px;
+}
+
+.pay-submit {
+  margin-top: 28px;
+}
+
+.pay-secure {
+  margin-top: 12px;
+  display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
-.method-btn i {
-  font-size: 24px;
+.pay-secure svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  flex-shrink: 0;
 }
 
-.method-btn:hover {
-  border-color: var(--primary);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.2);
-}
+/* ---------- Order summary as a ticket stub ---------- */
 
-.method-btn.active {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  border-color: var(--primary-dark);
-  color: white;
-  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.3);
-}
-
-.payment-form {
-  margin-top: 24px;
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 600;
-  color: var(--text);
-  font-size: 14px;
-}
-
-.payment-input {
-  width: 100%;
-  padding: 12px 16px;
-  border: 2px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 14px;
-  transition: all 0.3s ease;
-  background: white;
-  color: var(--text);
-}
-
-.payment-input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.payment-submit-btn {
-  width: 100%;
-  padding: 16px;
-  background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
-  color: white;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  transition: all 0.3s ease;
-  margin-top: 24px;
-}
-
-.payment-submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
-}
-
-.payment-submit-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.payment-right {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.booking-summary-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(8, 145, 178, 0.2);
+.stub {
   position: sticky;
-  top: 100px;
+  top: calc(var(--nav-h) + 24px);
+  background: var(--stub);
+  color: var(--stub-ink);
+  border-radius: var(--radius);
+  /* punched notches on the tear line */
+  -webkit-mask:
+    radial-gradient(circle 12px at 0 calc(100% - 72px), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% calc(100% - 72px), transparent 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 12px at 0 calc(100% - 72px), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% calc(100% - 72px), transparent 98%, #000) right / 51% 100% no-repeat;
 }
 
-.booking-summary-card h3 {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 20px;
-  color: var(--text);
+.stub-main {
+  padding: 24px 24px 22px;
 }
 
-.summary-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
-}
-
-.summary-label {
-  font-size: 14px;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.summary-value {
-  font-size: 14px;
-  color: var(--text);
-  font-weight: 600;
-  text-align: right;
-  max-width: 60%;
-}
-
-.summary-divider {
-  height: 1px;
-  background: #e5e7eb;
-  margin: 16px 0;
-}
-
-.summary-item.total {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 2px solid var(--primary);
-}
-
-.summary-item.total .summary-label {
-  font-size: 16px;
-  color: var(--text);
-}
-
-.summary-item.total .summary-value {
-  font-size: 24px;
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.payment-secure-info {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 10px;
-  padding: 16px;
-  text-align: center;
-}
-
-.payment-secure-info p {
-  margin: 0;
-  color: #059669;
+.stub-venue {
   font-size: 13px;
   font-weight: 600;
+  opacity: 0.8;
 }
 
-@media (max-width: 768px) {
-  .payment-content {
+.stub-film {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 0.9;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.stub-details {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+
+.stub-details dt {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stub-details dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.stub-foot {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-top: 2px dashed rgba(74, 22, 48, 0.35);
+}
+
+.stub-foot strong {
+  font-size: 26px;
+}
+
+@media (max-width: 900px) {
+  .pay-layout {
     grid-template-columns: 1fr;
+    gap: 32px;
   }
 
-  .payment-method-selector {
-    grid-template-columns: 1fr;
-  }
-
-  .booking-summary-card {
+  .stub {
     position: static;
+    order: -1;
+    max-width: 520px;
+  }
+
+  .pay-form {
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .method-options {
+    grid-template-columns: 1fr;
+  }
+
+  .stub-film {
+    font-size: 34px;
   }
 }

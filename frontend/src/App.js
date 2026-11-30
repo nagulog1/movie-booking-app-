@@ -18,7 +18,7 @@ const App = () => {
     <Router>
       <AuthProvider>
         <Navbar />
-        <div style={styles.main}>
+        <main>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
@@ -58,17 +58,11 @@ const App = () => {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </main>
       </AuthProvider>
     </Router>
   );
 };
 
-const styles = {
-  main: {
-    minHeight: 'calc(100vh - 60px)',
-    backgroundColor: '#f8f9fa'
-  }
-};
 
 export default App;

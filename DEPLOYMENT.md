@@ -64,7 +64,7 @@ In the Render dashboard, go to **Environment** section and add:
 | `JWT_SECRET` | Your JWT secret (generate a random string) |
 | `NODE_ENV` | `production` |
 | `PORT` | `5000` |
-| `FRONTEND_URL` | `https://movie-booking-app.vercel.app` (update after deploying frontend) |
+| `FRONTEND_URL` | `https://movie-booking-app.vercel.app` (update after deploying frontend; separate several with commas, `*` matches one segment) |
 
 **Generate JWT_SECRET:** You can use this command:
 ```bash
@@ -122,6 +122,9 @@ Example: `https://movie-booking-backend.onrender.com/api`
    ```
    https://movie-booking-app.vercel.app
    ```
+   You can list several origins separated by commas, and use `*` for one
+   segment. Vercel preview URLs ending in `-nagulog1s-projects.vercel.app`
+   are always allowed.
 5. Click **"Save Changes"**
 6. Wait for automatic redeployment
 

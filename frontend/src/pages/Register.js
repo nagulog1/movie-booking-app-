@@ -1,8 +1,8 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { authAPI } from '../services/api';
+import { Link, useNavigate } from 'react-router-dom';
+import { authAPI, errorMessage } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
-import '../pages/Auth.css';
+import './Auth.css';
 
 const Register = () => {
   const [name, setName] = useState('');
@@ -24,65 +24,67 @@ const Register = () => {
       login(user, token);
       navigate('/movies');
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(errorMessage(err, 'We couldn’t create your account. Try again in a moment.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-form-wrapper">
-        <div className="auth-header">
-          <h1 className="auth-title">Join CineBook</h1>
-          <p className="auth-subtitle">Create your account to book tickets</p>
-        </div>
+    <div className="auth">
+      <div className="auth-panel">
+        <h1 className="auth-title">Create an account</h1>
+        <p className="auth-lede">You’ll need one to book seats and keep your tickets in one place.</p>
+
         <form onSubmit={handleSubmit} className="auth-form">
-          {error && <div className="auth-error">{error}</div>}
-          <div className="auth-form-group">
-            <label className="auth-label">Full Name</label>
+          {error && <div className="alert" role="alert">{error}</div>}
+          <div className="field">
+            <label htmlFor="reg-name">Name</label>
             <input
+              id="reg-name"
               type="text"
-              className="auth-input"
+              autoComplete="name"
+              className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="John Doe"
             />
           </div>
-          <div className="auth-form-group">
-            <label className="auth-label">Email Address</label>
+          <div className="field">
+            <label htmlFor="reg-email">Email</label>
             <input
+              id="reg-email"
               type="email"
-              className="auth-input"
+              autoComplete="email"
+              className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="you@example.com"
             />
           </div>
-          <div className="auth-form-group">
-            <label className="auth-label">Password</label>
+          <div className="field">
+            <label htmlFor="reg-password">Password</label>
             <input
+              id="reg-password"
               type="password"
-              className="auth-input"
+              autoComplete="new-password"
+              className="input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              aria-describedby="reg-password-hint"
               required
-              placeholder="••••••••"
             />
+            <span id="reg-password-hint" className="field-hint">At least 6 characters.</span>
           </div>
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="auth-submit-btn"
-          >
-            {loading ? 'Creating Account...' : 'Create Account'}
+          <button type="submit" disabled={loading} className="btn btn-primary btn-lg btn-block auth-submit">
+            {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
-        <div className="auth-footer">
-          Already have an account? <a href="/login">Sign in</a>
-        </div>
+
+        <p className="auth-switch">
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
       </div>
     </div>
   );

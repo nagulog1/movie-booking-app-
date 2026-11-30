@@ -1,8 +1,73 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { moviesAPI } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import Poster from '../components/Poster';
+import Steps from '../components/Steps';
+import { formatDuration, formatRupees } from '../utils/format';
 import './Booking.css';
+
+// Different theatre configurations; a film is assigned one by its id
+const THEATER_CONFIGS = [
+  [
+    { time: '09:30 AM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
+    { time: '12:45 PM', screen: '4DX ATMOS', priceMultiplier: 1.8 },
+    { time: '03:15 PM', screen: 'DOLBY VISION', priceMultiplier: 1.3 },
+    { time: '06:30 PM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
+    { time: '09:45 PM', screen: 'LASER 4K', priceMultiplier: 1.4 }
+  ],
+  [
+    { time: '10:00 AM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
+    { time: '01:30 PM', screen: '2K/DOLBY 7.1', priceMultiplier: 1.0 },
+    { time: '04:45 PM', screen: 'IMAX 2D', priceMultiplier: 1.3 },
+    { time: '07:15 PM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
+    { time: '10:30 PM', screen: 'LASER 4K', priceMultiplier: 1.4 }
+  ],
+  [
+    { time: '11:00 AM', screen: '4DX', priceMultiplier: 1.7 },
+    { time: '02:00 PM', screen: 'DOLBY ATMOS', priceMultiplier: 1.3 },
+    { time: '05:30 PM', screen: '4K ULTRA', priceMultiplier: 1.2 },
+    { time: '08:00 PM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
+    { time: '11:15 PM', screen: '4DX', priceMultiplier: 1.7 }
+  ],
+  [
+    { time: '09:00 AM', screen: 'DOLBY VISION', priceMultiplier: 1.3 },
+    { time: '12:15 PM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
+    { time: '03:45 PM', screen: 'LASER 4K', priceMultiplier: 1.4 },
+    { time: '06:45 PM', screen: 'IMAX 2D', priceMultiplier: 1.3 },
+    { time: '10:00 PM', screen: 'DOLBY ATMOS', priceMultiplier: 1.3 }
+  ]
+];
+
+const THEATER = { name: 'PVR Cinemas', location: 'Anna Nagar' };
+
+const SOLD_SEATS = new Set([
+  'A2', 'A4', 'A7', 'B3', 'B8', 'C1', 'C12', 'D6', 'D12', 'E10', 'E11',
+  'F4', 'F15', 'G2', 'G9', 'H7', 'I5', 'J3'
+]);
+
+const getShowtimesForMovie = (movie) => {
+  if (!movie) return [];
+  const configIndex = parseInt(movie._id.slice(-1), 16) % THEATER_CONFIGS.length;
+  return THEATER_CONFIGS[configIndex];
+};
+
+const getSeatSections = (movie) => [
+  { name: 'SuperStar', price: movie.price + 20, rows: ['A', 'B', 'C'], seatsPerRow: 14 },
+  { name: 'Platinum', price: movie.price, rows: ['D', 'E', 'F', 'G', 'H'], seatsPerRow: 22 },
+  { name: 'GoldStar', price: Math.max(120, movie.price - 20), rows: ['I', 'J'], seatsPerRow: 18 }
+];
+
+const getFormattedDate = () => {
+  const today = new Date();
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${days[today.getDay()]}, ${String(today.getDate()).padStart(2, '0')} ${months[today.getMonth()]}, ${today.getFullYear()}`;
+};
+
+const premiumLabel = (multiplier) =>
+  multiplier > 1 ? `+${Math.round((multiplier - 1) * 100)}%` : 'Standard';
 
 const Booking = () => {
   const { movieId } = useParams();
@@ -10,65 +75,8 @@ const Booking = () => {
   const navigate = useNavigate();
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [showDate] = useState('');
   const [selectedShowtime, setSelectedShowtime] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
-
-  // Generate dynamic showtimes based on movie
-  const getShowtimesForMovie = (movie) => {
-    if (!movie) return [];
-    
-    // Different theater configurations
-    const theaterConfigs = [
-      [
-        { time: '09:30 AM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
-        { time: '12:45 PM', screen: '4DX ATMOS', priceMultiplier: 1.8 },
-        { time: '03:15 PM', screen: 'DOLBY VISION', priceMultiplier: 1.3 },
-        { time: '06:30 PM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
-        { time: '09:45 PM', screen: 'LASER 4K', priceMultiplier: 1.4 }
-      ],
-      [
-        { time: '10:00 AM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
-        { time: '01:30 PM', screen: '2K/DOLBY 7.1', priceMultiplier: 1.0 },
-        { time: '04:45 PM', screen: 'IMAX 2D', priceMultiplier: 1.3 },
-        { time: '07:15 PM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
-        { time: '10:30 PM', screen: 'LASER 4K', priceMultiplier: 1.4 }
-      ],
-      [
-        { time: '11:00 AM', screen: '4DX', priceMultiplier: 1.7 },
-        { time: '02:00 PM', screen: 'DOLBY ATMOS', priceMultiplier: 1.3 },
-        { time: '05:30 PM', screen: '4K ULTRA', priceMultiplier: 1.2 },
-        { time: '08:00 PM', screen: 'IMAX 3D', priceMultiplier: 1.5 },
-        { time: '11:15 PM', screen: '4DX', priceMultiplier: 1.7 }
-      ],
-      [
-        { time: '09:00 AM', screen: 'DOLBY VISION', priceMultiplier: 1.3 },
-        { time: '12:15 PM', screen: 'RGB ATMOS', priceMultiplier: 1.2 },
-        { time: '03:45 PM', screen: 'LASER 4K', priceMultiplier: 1.4 },
-        { time: '06:45 PM', screen: 'IMAX 2D', priceMultiplier: 1.3 },
-        { time: '10:00 PM', screen: 'DOLBY ATMOS', priceMultiplier: 1.3 }
-      ]
-    ];
-
-    // Use movie ID to select a theater config
-    const configIndex = parseInt(movie._id.slice(-1), 16) % theaterConfigs.length;
-    return theaterConfigs[configIndex];
-  };
-
-  // Theater info
-  const theaterInfo = {
-    name: 'PVR Cinemas',
-    location: 'Anna Nagar'
-  };
-
-  // Format date for display
-  const getFormattedDate = () => {
-    const today = new Date();
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 
-                    'July', 'August', 'September', 'October', 'November', 'December'];
-    return `${days[today.getDay()]}, ${String(today.getDate()).padStart(2, '0')} ${months[today.getMonth()]}, ${today.getFullYear()}`;
-  };
 
   useEffect(() => {
     const loadMovie = async () => {
@@ -85,36 +93,67 @@ const Booking = () => {
         setLoading(false);
       }
     };
-    
+
     loadMovie();
   }, [movieId, token, navigate]);
 
-  const handleSeatSelect = (seat) => {
-    if (selectedSeats.includes(seat)) {
-      setSelectedSeats(selectedSeats.filter(s => s !== seat));
-    } else {
-      setSelectedSeats([...selectedSeats, seat]);
-    }
+  if (loading) {
+    return (
+      <div className="page">
+        <p className="state" role="status">Loading showtimes…</p>
+      </div>
+    );
+  }
+
+  if (!movie) {
+    return (
+      <div className="page">
+        <div className="state">
+          <h2>We couldn’t find that film</h2>
+          <p>It may have finished its run.</p>
+          <Link to="/movies" className="btn btn-secondary">Back to all films</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const showtimes = getShowtimesForMovie(movie);
+  const sections = getSeatSections(movie);
+
+  const priceForSeat = (seatCode) => {
+    const section = sections.find((s) => s.rows.includes(seatCode[0]));
+    return section ? section.price : movie.price;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!selectedShowtime || selectedSeats.length === 0) {
-      alert('Please select a showtime and seats');
-      return;
-    }
+  const multiplier = selectedShowtime ? selectedShowtime.priceMultiplier : 1;
+  const seatsSubtotal = selectedSeats.reduce((sum, seat) => sum + priceForSeat(seat), 0);
+  const totalPrice = Math.round(seatsSubtotal * multiplier);
+  const screenSurcharge = totalPrice - seatsSubtotal;
 
-    // Calculate price with screen type multiplier
-    const basePrice = selectedSeats.length * movie.price;
-    const totalPrice = Math.round(basePrice * selectedShowtime.priceMultiplier);
-    
-    // Navigate to payment page with booking details
+  const toggleSeat = (seat) => {
+    setSelectedSeats((current) =>
+      current.includes(seat) ? current.filter((s) => s !== seat) : [...current, seat]
+    );
+  };
+
+  const canContinue = Boolean(selectedShowtime) && selectedSeats.length > 0;
+  const blockerMessage = !selectedShowtime
+    ? 'Choose a showtime to continue.'
+    : selectedSeats.length === 0
+      ? 'Choose at least one seat to continue.'
+      : null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!canContinue) return;
+
+    const theaterName = `${THEATER.name}, ${THEATER.location}`;
     navigate('/payment', {
       state: {
         movieId,
         movieTitle: movie.title,
         movieLanguage: movie.language,
-        theaterName: `${theaterInfo.name}, ${theaterInfo.location}`,
+        theaterName,
         showDateTime: `${getFormattedDate()} | ${selectedShowtime.time}`,
         screenType: selectedShowtime.screen,
         seats: selectedSeats.join(', '),
@@ -123,185 +162,190 @@ const Booking = () => {
         bookingData: {
           movieId,
           seats: selectedSeats,
-          showDate: showDate || new Date().toISOString().split('T')[0],
+          showDate: new Date().toISOString().split('T')[0],
           showTime: `${selectedShowtime.time} - ${selectedShowtime.screen}`,
           totalPrice,
-          theaterName: `${theaterInfo.name}, ${theaterInfo.location}`,
+          theaterName,
           screenType: selectedShowtime.screen
         }
       }
     });
   };
 
-  if (loading) return <div className="booking-container"><p>Loading...</p></div>;
-  if (!movie) return <div className="booking-container"><p>Movie not found</p></div>;
+  // On narrow screens the seat map scrolls sideways; start it centred on the screen
+  const centerAuditorium = (el) => {
+    if (el && !el.dataset.centered) {
+      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      el.dataset.centered = 'true';
+    }
+  };
 
-  const availableShowtimes = getShowtimesForMovie(movie);
-  
-  const seatSections = [
-    { name: 'SuperStar', price: movie.price + 20, rows: ['A', 'B', 'C'], seatsPerRow: 14 },
-    { name: 'Platinum', price: movie.price, rows: ['D', 'E', 'F', 'G', 'H'], seatsPerRow: 22 },
-    { name: 'GoldStar', price: Math.max(120, movie.price - 20), rows: ['I', 'J'], seatsPerRow: 18 }
-  ];
-
-  const soldSeats = new Set(['A2', 'A4', 'A7', 'B3', 'B8', 'C1', 'C12', 'D6', 'D12', 'E10', 'E11', 'F4', 'F15', 'G2', 'G9', 'H7', 'I5', 'J3']);
-
-  const renderSeatRow = (rowLabel, seatsPerRow) => {
-    const leftBlock = Math.ceil(seatsPerRow / 2);
-    const rightBlock = seatsPerRow - leftBlock;
-
+  const renderSeat = (rowLabel, seatNo) => {
+    const code = `${rowLabel}${seatNo}`;
+    const isSelected = selectedSeats.includes(code);
+    const isSold = SOLD_SEATS.has(code);
     return (
-      <div className="booking-seat-row" key={rowLabel}>
-        <div className="booking-seat-block">
-          {Array.from({ length: leftBlock }, (_, index) => {
-            const seatNo = index + 1;
-            const seatCode = `${rowLabel}${seatNo}`;
-            const isSelected = selectedSeats.includes(seatCode);
-            const isSold = soldSeats.has(seatCode);
+      <button
+        key={code}
+        type="button"
+        className="seat"
+        onClick={() => toggleSeat(code)}
+        disabled={isSold}
+        aria-pressed={isSelected}
+        aria-label={`Seat ${code}${isSold ? ', sold' : ''}`}
+      >
+        {seatNo}
+      </button>
+    );
+  };
 
-            return (
-              <button
-                key={seatCode}
-                type="button"
-                onClick={() => handleSeatSelect(seatCode)}
-                disabled={isSold}
-                className={`booking-seat booking-seat-compact ${isSelected ? 'selected' : ''} ${isSold ? 'sold' : ''}`}
-              >
-                {seatNo}
-              </button>
-            );
-          })}
+  const renderRow = (rowLabel, seatsPerRow) => {
+    const left = Math.ceil(seatsPerRow / 2);
+    return (
+      <div className="seat-row" key={rowLabel}>
+        <span className="row-label" aria-hidden="true">{rowLabel}</span>
+        <div className="seat-block">
+          {Array.from({ length: left }, (_, i) => renderSeat(rowLabel, i + 1))}
         </div>
-
-        <div className="booking-seat-aisle" />
-
-        <div className="booking-seat-block">
-          {Array.from({ length: rightBlock }, (_, index) => {
-            const seatNo = leftBlock + index + 1;
-            const seatCode = `${rowLabel}${seatNo}`;
-            const isSelected = selectedSeats.includes(seatCode);
-            const isSold = soldSeats.has(seatCode);
-
-            return (
-              <button
-                key={seatCode}
-                type="button"
-                onClick={() => handleSeatSelect(seatCode)}
-                disabled={isSold}
-                className={`booking-seat booking-seat-compact ${isSelected ? 'selected' : ''} ${isSold ? 'sold' : ''}`}
-              >
-                {seatNo}
-              </button>
-            );
-          })}
+        <div className="seat-block">
+          {Array.from({ length: seatsPerRow - left }, (_, i) => renderSeat(rowLabel, left + i + 1))}
         </div>
+        <span className="row-label" aria-hidden="true">{rowLabel}</span>
       </div>
     );
   };
 
   return (
-    <div className="booking-container">
-      <h1 className="booking-title">Select Your Seats - {movie.title}</h1>
-      
-      <div className="booking-content">
-        <div className="booking-seat-section">
-          {/* Theater Info Header */}
-          <div className="booking-theater-info">
-            <h2>{theaterInfo.name}: {theaterInfo.location} | {getFormattedDate()}</h2>
-          </div>
+    <div className="page booking">
+      <Link to="/movies" className="back-link">All films</Link>
 
-          {/* Showtime Selection */}
-          <div className="booking-showtime-section">
-            <div className="booking-showtime-list">
-              {availableShowtimes.map((showtime, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  className={`booking-showtime-btn ${selectedShowtime?.time === showtime.time ? 'selected' : ''}`}
-                  onClick={() => setSelectedShowtime(showtime)}
-                >
-                  <div className="showtime-time">{showtime.time}</div>
-                  <div className="showtime-screen">
-                    {showtime.screen}
-                    {showtime.priceMultiplier > 1.0 && (
-                      <span className="premium-badge"> +{Math.round((showtime.priceMultiplier - 1) * 100)}%</span>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <h3>Choose Seats</h3>
-          <div className="booking-screen">SCREEN</div>
-
-          <div className="booking-seat-map">
-            {seatSections.map((section) => (
-              <div className="booking-seat-tier" key={section.name}>
-                <p className="booking-tier-label">₹{section.price} {section.name}</p>
-                {section.rows.map((row) => renderSeatRow(row, section.seatsPerRow))}
-              </div>
-            ))}
-          </div>
-
-          <div className="booking-seat-legend">
-            <span className="legend-item"><span className="legend-box available" /> Available</span>
-            <span className="legend-item"><span className="legend-box selected" /> Selected</span>
-            <span className="legend-item"><span className="legend-box sold" /> Sold</span>
-          </div>
-
-          <p className="booking-selected-seats">
-            Selected: <strong>{selectedSeats.length > 0 ? selectedSeats.join(', ') : 'None'}</strong>
+      <header className="booking-head">
+        <div className="booking-poster">
+          <Poster movie={movie} size="sm" />
+        </div>
+        <div>
+          <h1 className="booking-title">{movie.title}</h1>
+          <p className="booking-meta">
+            <span>{movie.genre}</span>
+            <span>{formatDuration(movie.duration)}</span>
+            {movie.director && <span>Directed by {movie.director}</span>}
           </p>
         </div>
+        <Steps current={1} />
+      </header>
 
-        <form onSubmit={handleSubmit} className="booking-form">
-          <h3>Booking Summary</h3>
-          
-          <div className="booking-form-group">
-            <label>Movie</label>
-            <p>{movie.title}</p>
+      <form className="booking-layout" onSubmit={handleSubmit}>
+        <div className="booking-main">
+          <section aria-labelledby="showtimes-heading">
+            <div className="section-head">
+              <h2 id="showtimes-heading" className="section-title">Showtime</h2>
+              <p className="section-note">{THEATER.name}, {THEATER.location}. Today, {getFormattedDate()}</p>
+            </div>
+            <div className="showtimes" role="radiogroup" aria-labelledby="showtimes-heading">
+              {showtimes.map((show) => {
+                const active = selectedShowtime?.time === show.time;
+                return (
+                  <button
+                    key={show.time}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className="showtime"
+                    onClick={() => setSelectedShowtime(show)}
+                  >
+                    <span className="showtime-time">{show.time}</span>
+                    <span className="showtime-screen">{show.screen}</span>
+                    <span className="showtime-price">{premiumLabel(show.priceMultiplier)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section aria-labelledby="seats-heading" className="seats-section">
+            <div className="section-head">
+              <h2 id="seats-heading" className="section-title">Seats</h2>
+              <ul className="legend">
+                <li><span className="legend-swatch" /> Available</li>
+                <li><span className="legend-swatch is-selected" /> Your pick</li>
+                <li><span className="legend-swatch is-sold" /> Sold</li>
+              </ul>
+            </div>
+
+            <div className="auditorium" ref={centerAuditorium}>
+              <div className="seat-map">
+                <div className="screen-arc" aria-hidden="true">
+                  <span>Screen this way</span>
+                </div>
+                {sections.map((section) => (
+                  <div className="tier" key={section.name}>
+                    <p className="tier-label">
+                      <span>{section.name}</span>
+                      <span>{formatRupees(section.price)}</span>
+                    </p>
+                    {section.rows.map((row) => renderRow(row, section.seatsPerRow))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className="summary" aria-label="Your booking">
+          <h2 className="summary-title">Your booking</h2>
+
+          <dl className="summary-list">
+            <div>
+              <dt>Showtime</dt>
+              <dd>
+                {selectedShowtime
+                  ? `${selectedShowtime.time}, ${selectedShowtime.screen}`
+                  : <span className="muted">Not chosen yet</span>}
+              </dd>
+            </div>
+            <div>
+              <dt>Seats</dt>
+              <dd>
+                {selectedSeats.length > 0
+                  ? selectedSeats.join(', ')
+                  : <span className="muted">None yet</span>}
+              </dd>
+            </div>
+          </dl>
+
+          {selectedSeats.length > 0 && (
+            <dl className="summary-prices">
+              <div>
+                <dt>{selectedSeats.length} {selectedSeats.length === 1 ? 'seat' : 'seats'}</dt>
+                <dd>{formatRupees(seatsSubtotal)}</dd>
+              </div>
+              {screenSurcharge > 0 && (
+                <div>
+                  <dt>{selectedShowtime.screen} screen</dt>
+                  <dd>{formatRupees(screenSurcharge)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          <div className="summary-total">
+            <span>Total</span>
+            <strong>{formatRupees(totalPrice)}</strong>
           </div>
 
-          <div className="booking-form-group">
-            <label>Theater</label>
-            <p>{theaterInfo.name}, {theaterInfo.location}</p>
-          </div>
-
-          <div className="booking-form-group">
-            <label>Show Date & Time</label>
-            <p>{selectedShowtime ? `${getFormattedDate()} | ${selectedShowtime.time}` : 'Not selected'}</p>
-            {selectedShowtime && <p className="showtime-screen-info">{selectedShowtime.screen}</p>}
-          </div>
-
-          <div className="booking-form-group">
-            <label>Total Seats</label>
-            <p>{selectedSeats.length}</p>
-          </div>
-
-          <div className="booking-form-group">
-            <label>Total Price</label>
-            <p className="booking-price">
-              ₹{selectedShowtime 
-                ? Math.round(selectedSeats.length * movie.price * selectedShowtime.priceMultiplier)
-                : selectedSeats.length * movie.price}
-            </p>
-            {selectedShowtime && selectedShowtime.priceMultiplier !== 1.0 && (
-              <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>
-                Base: ₹{selectedSeats.length * movie.price} × {selectedShowtime.priceMultiplier}x ({selectedShowtime.screen})
-              </p>
-            )}
-          </div>
-
-          <button 
-            type="submit" 
-            disabled={selectedSeats.length === 0 || !selectedShowtime}
-            className="booking-submit-btn"
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg btn-block"
+            disabled={!canContinue}
+            aria-describedby={blockerMessage ? 'booking-blocker' : undefined}
           >
-            Proceed to Payment
+            Continue to payment
           </button>
-        </form>
-      </div>
+          {blockerMessage && (
+            <p id="booking-blocker" className="summary-hint">{blockerMessage}</p>
+          )}
+        </aside>
+      </form>
     </div>
   );
 };

@@ -1,8 +1,8 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { authAPI } from '../services/api';
+import { Link, useNavigate } from 'react-router-dom';
+import { authAPI, errorMessage } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
-import '../pages/Auth.css';
+import './Auth.css';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -23,54 +23,52 @@ const Login = () => {
       login(user, token);
       navigate('/movies');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      setError(errorMessage(err, 'Sign in didn’t work. Check your email and password and try again.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-form-wrapper">
-        <div className="auth-header">
-          <h1 className="auth-title">Welcome Back</h1>
-          <p className="auth-subtitle">Sign in to your account</p>
-        </div>
+    <div className="auth">
+      <div className="auth-panel">
+        <h1 className="auth-title">Sign in</h1>
+        <p className="auth-lede">Use the email you book with to see your tickets.</p>
+
         <form onSubmit={handleSubmit} className="auth-form">
-          {error && <div className="auth-error">{error}</div>}
-          <div className="auth-form-group">
-            <label className="auth-label">Email Address</label>
+          {error && <div className="alert" role="alert">{error}</div>}
+          <div className="field">
+            <label htmlFor="login-email">Email</label>
             <input
+              id="login-email"
               type="email"
-              className="auth-input"
+              autoComplete="email"
+              className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              placeholder="you@example.com"
             />
           </div>
-          <div className="auth-form-group">
-            <label className="auth-label">Password</label>
+          <div className="field">
+            <label htmlFor="login-password">Password</label>
             <input
+              id="login-password"
               type="password"
-              className="auth-input"
+              autoComplete="current-password"
+              className="input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              placeholder="••••••••"
             />
           </div>
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="auth-submit-btn"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
+          <button type="submit" disabled={loading} className="btn btn-primary btn-lg btn-block auth-submit">
+            {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <div className="auth-footer">
-          Don't have an account? <a href="/register">Create one</a>
-        </div>
+
+        <p className="auth-switch">
+          New to CineBook? <Link to="/register">Create an account</Link>
+        </p>
       </div>
     </div>
   );
