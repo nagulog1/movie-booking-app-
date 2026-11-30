@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authAPI } from '../services/api';
+import { authAPI, errorMessage } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import './Auth.css';
 
@@ -24,7 +24,7 @@ const Register = () => {
       login(user, token);
       navigate('/movies');
     } catch (err) {
-      setError(err.response?.data?.message || 'We couldn’t create your account. Try again in a moment.');
+      setError(errorMessage(err, 'We couldn’t create your account. Try again in a moment.'));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { bookingsAPI } from '../services/api';
+import { bookingsAPI, errorMessage } from '../services/api';
 import Steps from '../components/Steps';
 import { formatRupees } from '../utils/format';
 import './Payment.css';
@@ -68,7 +68,9 @@ const Payment = () => {
       });
     } catch (err) {
       setError(
-        `Payment didn’t go through: ${err.response?.data?.message || err.message}. You haven’t been charged. Try again or use another method.`
+        err.response
+          ? `Payment didn’t go through: ${errorMessage(err, 'the booking was rejected')}. You haven’t been charged. Try again or use another method.`
+          : `${errorMessage(err, 'Payment didn’t go through.')} You haven’t been charged.`
       );
       setProcessing(false);
     }

@@ -40,4 +40,15 @@ export const bookingsAPI = {
   cancel: (id) => api.delete(`/bookings/${id}`)
 };
 
+// Turn a failed request into a message a person can act on
+export const errorMessage = (err, fallback) => {
+  if (err.response) {
+    return err.response.data?.message || fallback;
+  }
+  if (err.request) {
+    return 'Can’t reach the CineBook server. Check your connection and try again. If the server was asleep it can take up to a minute to start.';
+  }
+  return fallback;
+};
+
 export default api;

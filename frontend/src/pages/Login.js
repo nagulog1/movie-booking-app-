@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authAPI } from '../services/api';
+import { authAPI, errorMessage } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import './Auth.css';
 
@@ -23,7 +23,7 @@ const Login = () => {
       login(user, token);
       navigate('/movies');
     } catch (err) {
-      setError(err.response?.data?.message || 'Sign in didn’t work. Check your email and password and try again.');
+      setError(errorMessage(err, 'Sign in didn’t work. Check your email and password and try again.'));
     } finally {
       setLoading(false);
     }
