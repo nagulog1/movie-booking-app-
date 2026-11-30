@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { bookingsAPI } from '../services/api';
+import Steps from '../components/Steps';
+import { formatRupees } from '../utils/format';
 import './Payment.css';
+
+const METHODS = [
+  { id: 'card', label: 'Card', hint: 'Credit or debit' },
+  { id: 'upi', label: 'UPI', hint: 'GPay, PhonePe, Paytm' },
+  { id: 'netbanking', label: 'Net banking', hint: 'All major banks' }
+];
 
 const Payment = () => {
   const navigate = useNavigate();
@@ -14,7 +22,9 @@ const Payment = () => {
   const [expiryDate, setExpiryDate] = useState('');
   const [cvv, setCvv] = useState('');
   const [upiId, setUpiId] = useState('');
+  const [bank, setBank] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!bookingData) {
@@ -26,117 +36,137 @@ const Payment = () => {
     return null;
   }
 
+  const handleExpiry = (value) => {
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    setExpiryDate(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+  };
+
   const handlePayment = async (e) => {
     e.preventDefault();
     setProcessing(true);
+    setError('');
 
     try {
       // Simulate payment processing delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Create booking in database with payment method
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
       const bookingResponse = await bookingsAPI.create({
         ...bookingData.bookingData,
         paymentMethod
       });
-      
-      // Get the ticketId from the backend response
+
       const ticketId = bookingResponse.data.booking.ticketId;
-      
-      // Navigate to ticket page with booking details and ticket ID
+
       navigate('/ticket', {
         state: {
           ...bookingData,
           ticketId,
           paymentMethod,
-          paymentTime: new Date().toISOString()
+          paymentTime: new Date().toISOString(),
+          justBooked: true
         }
       });
     } catch (err) {
-      alert('Payment failed: ' + (err.response?.data?.message || err.message));
+      setError(
+        `Payment didn’t go through: ${err.response?.data?.message || err.message}. You haven’t been charged. Try again or use another method.`
+      );
       setProcessing(false);
     }
   };
 
   return (
-    <div className="payment-container">
-      <div className="payment-content">
-        <div className="payment-left">
-          <h1 className="payment-title">Complete Your Payment</h1>
-          
-          <div className="payment-method-selector">
-            <button
-              type="button"
-              className={`method-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('card')}
-            >
-              <i className="card-icon">💳</i> Credit/Debit Card
-            </button>
-            <button
-              type="button"
-              className={`method-btn ${paymentMethod === 'upi' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('upi')}
-            >
-              <i className="upi-icon">📱</i> UPI
-            </button>
-            <button
-              type="button"
-              className={`method-btn ${paymentMethod === 'netbanking' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('netbanking')}
-            >
-              <i className="bank-icon">🏦</i> Net Banking
-            </button>
-          </div>
+    <div className="page">
+      <Link to={`/booking/${bookingData.movieId}`} className="back-link">Change seats</Link>
 
-          <form onSubmit={handlePayment} className="payment-form">
+      <header className="pay-head">
+        <h1 className="page-title">Payment</h1>
+        <Steps current={2} />
+      </header>
+
+      <div className="pay-layout">
+        <form onSubmit={handlePayment} className="pay-form" aria-busy={processing}>
+          <fieldset className="methods">
+            <legend className="section-title">Pay with</legend>
+            <div className="method-options">
+              {METHODS.map((m) => (
+                <label key={m.id} className="method">
+                  <input
+                    type="radio"
+                    name="method"
+                    value={m.id}
+                    checked={paymentMethod === m.id}
+                    onChange={() => setPaymentMethod(m.id)}
+                  />
+                  <span className="method-label">{m.label}</span>
+                  <span className="method-hint">{m.hint}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="pay-fields">
             {paymentMethod === 'card' && (
               <>
-                <div className="form-group">
-                  <label>Card Number</label>
+                <div className="field">
+                  <label htmlFor="card-number">Card number</label>
                   <input
+                    id="card-number"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="cc-number"
                     value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value.replace(/\s/g, '').replace(/(\d{4})/g, '$1 ').trim())}
+                    onChange={(e) =>
+                      setCardNumber(
+                        e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
+                      )
+                    }
                     placeholder="1234 5678 9012 3456"
                     maxLength="19"
                     required
-                    className="payment-input"
+                    className="input"
                   />
                 </div>
-                <div className="form-group">
-                  <label>Cardholder Name</label>
+                <div className="field">
+                  <label htmlFor="card-name">Name on card</label>
                   <input
+                    id="card-name"
                     type="text"
+                    autoComplete="cc-name"
                     value={cardName}
                     onChange={(e) => setCardName(e.target.value)}
-                    placeholder="John Doe"
                     required
-                    className="payment-input"
+                    className="input"
                   />
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Expiry Date</label>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="card-expiry">Expiry</label>
                     <input
+                      id="card-expiry"
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="cc-exp"
                       value={expiryDate}
-                      onChange={(e) => setExpiryDate(e.target.value)}
+                      onChange={(e) => handleExpiry(e.target.value)}
                       placeholder="MM/YY"
                       maxLength="5"
                       required
-                      className="payment-input"
+                      className="input"
                     />
                   </div>
-                  <div className="form-group">
-                    <label>CVV</label>
+                  <div className="field">
+                    <label htmlFor="card-cvv">CVV</label>
                     <input
-                      type="text"
+                      id="card-cvv"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="cc-csc"
                       value={cvv}
-                      onChange={(e) => setCvv(e.target.value)}
-                      placeholder="123"
+                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                      placeholder="3 digits"
                       maxLength="3"
                       required
-                      className="payment-input"
+                      className="input"
                     />
                   </div>
                 </div>
@@ -144,24 +174,32 @@ const Payment = () => {
             )}
 
             {paymentMethod === 'upi' && (
-              <div className="form-group">
-                <label>UPI ID</label>
+              <div className="field">
+                <label htmlFor="upi-id">UPI ID</label>
                 <input
+                  id="upi-id"
                   type="text"
                   value={upiId}
                   onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="yourname@upi"
+                  placeholder="yourname@okbank"
                   required
-                  className="payment-input"
+                  className="input"
                 />
+                <span className="field-hint">You’ll get a request in your UPI app to approve.</span>
               </div>
             )}
 
             {paymentMethod === 'netbanking' && (
-              <div className="form-group">
-                <label>Select Your Bank</label>
-                <select required className="payment-input">
-                  <option value="">Choose Bank</option>
+              <div className="field">
+                <label htmlFor="bank">Bank</label>
+                <select
+                  id="bank"
+                  required
+                  className="input"
+                  value={bank}
+                  onChange={(e) => setBank(e.target.value)}
+                >
+                  <option value="">Choose your bank</option>
                   <option value="sbi">State Bank of India</option>
                   <option value="hdfc">HDFC Bank</option>
                   <option value="icici">ICICI Bank</option>
@@ -170,58 +208,45 @@ const Payment = () => {
                 </select>
               </div>
             )}
-
-            <button
-              type="submit"
-              disabled={processing}
-              className="payment-submit-btn"
-            >
-              {processing ? 'Processing Payment...' : `Pay ₹${bookingData.totalPrice}`}
-            </button>
-          </form>
-        </div>
-
-        <div className="payment-right">
-          <div className="booking-summary-card">
-            <h3>Booking Summary</h3>
-            
-            <div className="summary-item">
-              <span className="summary-label">Movie</span>
-              <span className="summary-value">{bookingData.movieTitle}</span>
-            </div>
-
-            <div className="summary-item">
-              <span className="summary-label">Theater</span>
-              <span className="summary-value">{bookingData.theaterName}</span>
-            </div>
-
-            <div className="summary-item">
-              <span className="summary-label">Date & Time</span>
-              <span className="summary-value">{bookingData.showDateTime}</span>
-            </div>
-
-            <div className="summary-item">
-              <span className="summary-label">Screen</span>
-              <span className="summary-value">{bookingData.screenType}</span>
-            </div>
-
-            <div className="summary-item">
-              <span className="summary-label">Seats</span>
-              <span className="summary-value">{bookingData.seats}</span>
-            </div>
-
-            <div className="summary-divider"></div>
-
-            <div className="summary-item total">
-              <span className="summary-label">Total Amount</span>
-              <span className="summary-value">₹{bookingData.totalPrice}</span>
-            </div>
           </div>
 
-          <div className="payment-secure-info">
-            <p>🔒 Your payment is secure and encrypted</p>
+          {error && <div className="alert pay-error" role="alert">{error}</div>}
+
+          <button type="submit" disabled={processing} className="btn btn-primary btn-lg btn-block pay-submit">
+            {processing ? 'Paying…' : `Pay ${formatRupees(bookingData.totalPrice)}`}
+          </button>
+          <p className="pay-secure">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z" />
+            </svg>
+            Payments are encrypted. Card details are never stored.
+          </p>
+        </form>
+
+        <aside className="stub" aria-label="Order summary">
+          <div className="stub-main">
+            <p className="stub-venue">{bookingData.theaterName}</p>
+            <h2 className="stub-film">{bookingData.movieTitle}</h2>
+            <dl className="stub-details">
+              <div>
+                <dt>When</dt>
+                <dd>{bookingData.showDateTime.replace(' | ', ', ')}</dd>
+              </div>
+              <div>
+                <dt>Screen</dt>
+                <dd>{bookingData.screenType}</dd>
+              </div>
+              <div>
+                <dt>{bookingData.numberOfSeats === 1 ? 'Seat' : `Seats (${bookingData.numberOfSeats})`}</dt>
+                <dd>{bookingData.seats}</dd>
+              </div>
+            </dl>
           </div>
-        </div>
+          <div className="stub-foot">
+            <span>To pay</span>
+            <strong>{formatRupees(bookingData.totalPrice)}</strong>
+          </div>
+        </aside>
       </div>
     </div>
   );

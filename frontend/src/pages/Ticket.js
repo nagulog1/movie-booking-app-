@@ -1,7 +1,10 @@
 import React, { useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
+import { formatRupees } from '../utils/format';
 import './Ticket.css';
+
+const METHOD_NAMES = { card: 'card', upi: 'UPI', netbanking: 'net banking' };
 
 const Ticket = () => {
   const navigate = useNavigate();
@@ -18,14 +21,8 @@ const Ticket = () => {
     return null;
   }
 
-  const handleDownload = () => {
-    // In a real app, this would generate a PDF
-    alert('Ticket download feature will be implemented with PDF generation');
-  };
-
-  const formatPaymentTime = (isoString) => {
-    const date = new Date(isoString);
-    return date.toLocaleString('en-IN', {
+  const formatPaymentTime = (isoString) =>
+    new Date(isoString).toLocaleString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -33,122 +30,98 @@ const Ticket = () => {
       minute: '2-digit',
       hour12: true
     });
-  };
+
+  const [showDate, showTime] = (ticketData.showDateTime || '').split(' | ');
+  const justBooked = Boolean(ticketData.justBooked);
 
   return (
-    <div className="ticket-container">
-      <div className="ticket-success-banner">
-        <div className="success-icon">✓</div>
-        <h1>Booking Confirmed!</h1>
-        <p>Your ticket has been generated successfully</p>
-      </div>
-
-      <div className="ticket-wrapper">
-        <div className="ticket-card">
-          <div className="ticket-header">
-            <div className="ticket-logo">
-              <span className="logo-icon">🎬</span>
-              <span className="logo-text">CineBook</span>
-            </div>
-            <div className="ticket-id-section">
-              <span className="ticket-id-label">Ticket ID</span>
-              <span className="ticket-id-value">{ticketData.ticketId}</span>
-            </div>
-          </div>
-
-          <div className="ticket-divider"></div>
-
-          <div className="ticket-body">
-            <div className="movie-section">
-              <h2 className="movie-title">{ticketData.movieTitle}</h2>
-              <p className="movie-language">{ticketData.movieLanguage || 'English'}</p>
-            </div>
-
-            <div className="ticket-details-grid">
-              <div className="detail-item">
-                <span className="detail-label">Theater</span>
-                <span className="detail-value">{ticketData.theaterName}</span>
-              </div>
-
-              <div className="detail-item">
-                <span className="detail-label">Date & Time</span>
-                <span className="detail-value">{ticketData.showDateTime}</span>
-              </div>
-
-              <div className="detail-item">
-                <span className="detail-label">Screen Type</span>
-                <span className="detail-value screen-badge">{ticketData.screenType}</span>
-              </div>
-
-              <div className="detail-item">
-                <span className="detail-label">Seats</span>
-                <span className="detail-value seats-list">{ticketData.seats}</span>
-              </div>
-
-              <div className="detail-item">
-                <span className="detail-label">Number of Seats</span>
-                <span className="detail-value">{ticketData.numberOfSeats}</span>
-              </div>
-
-              <div className="detail-item">
-                <span className="detail-label">Total Amount Paid</span>
-                <span className="detail-value amount">₹{ticketData.totalPrice}</span>
-              </div>
-            </div>
-
-            <div className="payment-info">
-              <p>Paid via {ticketData.paymentMethod.toUpperCase()} on {formatPaymentTime(ticketData.paymentTime)}</p>
-            </div>
-          </div>
-
-          <div className="ticket-divider"></div>
-
-          <div className="ticket-footer">
-            <div className="qr-code-section">
-              <div className="qr-code-placeholder">
-                <QRCodeSVG 
-                  value={JSON.stringify({
-                    ticketId: ticketData.ticketId,
-                    movieTitle: ticketData.movieTitle,
-                    showDateTime: ticketData.showDateTime,
-                    seats: ticketData.seats,
-                    theater: ticketData.theaterName
-                  })}
-                  size={180}
-                  level="H"
-                  includeMargin={true}
-                  bgColor="#ffffff"
-                  fgColor="#0891b2"
-                />
-              </div>
-              <p className="qr-instruction">Scan this QR code at the theater entrance</p>
-            </div>
-          </div>
+    <div className="page ticket-page">
+      <header className="ticket-head no-print">
+        <div>
+          <h1 className="page-title">{justBooked ? 'You’re booked' : 'Your ticket'}</h1>
+          <p className="page-lede">
+            Show the QR code at the entrance. {justBooked && 'We’ve also saved this ticket in My bookings.'}
+          </p>
         </div>
+      </header>
+
+      <article className={`ticket${justBooked ? ' is-new' : ''}`} aria-label={`Ticket for ${ticketData.movieTitle}`}>
+        <div className="ticket-main">
+          <div className="ticket-top">
+            <span className="ticket-brand">CineBook</span>
+            <span className="ticket-venue">{ticketData.theaterName}</span>
+          </div>
+
+          <h2 className="ticket-film">{ticketData.movieTitle}</h2>
+          {ticketData.movieLanguage && <p className="ticket-lang">{ticketData.movieLanguage}</p>}
+
+          <dl className="ticket-grid">
+            <div className="ticket-cell-wide">
+              <dt>Date</dt>
+              <dd>{showDate}</dd>
+            </div>
+            <div>
+              <dt>Time</dt>
+              <dd className="ticket-big">{showTime}</dd>
+            </div>
+            <div>
+              <dt>Screen</dt>
+              <dd>{ticketData.screenType}</dd>
+            </div>
+            <div className="ticket-cell-wide">
+              <dt>{ticketData.numberOfSeats === 1 ? 'Seat' : `Seats (${ticketData.numberOfSeats})`}</dt>
+              <dd className="ticket-big">{ticketData.seats}</dd>
+            </div>
+          </dl>
+
+          <p className="ticket-paid">
+            {formatRupees(ticketData.totalPrice)} paid by {METHOD_NAMES[ticketData.paymentMethod] || ticketData.paymentMethod}
+            {ticketData.paymentTime && ` on ${formatPaymentTime(ticketData.paymentTime)}`}
+          </p>
+        </div>
+
+        <div className="ticket-stub">
+          <div className="ticket-qr">
+            <QRCodeSVG
+              value={JSON.stringify({
+                ticketId: ticketData.ticketId,
+                movieTitle: ticketData.movieTitle,
+                showDateTime: ticketData.showDateTime,
+                seats: ticketData.seats,
+                theater: ticketData.theaterName
+              })}
+              size={148}
+              level="H"
+              includeMargin={false}
+              bgColor="#ffffff"
+              fgColor="#1e1724"
+            />
+          </div>
+          <p className="ticket-id">
+            <span>Ticket ID</span>
+            {ticketData.ticketId}
+          </p>
+        </div>
+      </article>
+
+      <div className="ticket-actions no-print">
+        <button type="button" onClick={() => window.print()} className="btn btn-secondary">
+          Print ticket
+        </button>
+        <Link to="/my-bookings" className="btn btn-secondary">My bookings</Link>
+        <Link to="/movies" className="btn btn-quiet">Book another film</Link>
       </div>
 
-      <div className="ticket-actions">
-        <button onClick={handleDownload} className="action-btn download-btn">
-          📥 Download Ticket
-        </button>
-        <button onClick={() => navigate('/my-bookings')} className="action-btn bookings-btn">
-          📋 View My Bookings
-        </button>
-        <button onClick={() => navigate('/movies')} className="action-btn home-btn">
-          🎬 Book Another Movie
-        </button>
-      </div>
-
-      <div className="ticket-instructions">
-        <h3>Important Instructions</h3>
+      <section className="ticket-notes no-print" aria-labelledby="notes-heading">
+        <h2 id="notes-heading" className="section-title">Before you go</h2>
         <ul>
-          <li>Please arrive at the theater at least 15 minutes before the show time</li>
-          <li>Carry a valid ID proof for verification</li>
-          <li>Show this ticket (digital or printed) at the entrance</li>
-          <li>Outside food and beverages are not allowed</li>
-          <li>Ticket cancellation is subject to theater policy</li>
+          <li>Arrive at least 15 minutes before the show starts.</li>
+          <li>Bring a valid photo ID.</li>
+          <li>A printed or on-screen ticket both work at the entrance.</li>
+          <li>Outside food and drinks aren’t allowed.</li>
+          <li>Cancellations follow the theatre’s policy.</li>
         </ul>
-      </div>
+      </section>
     </div>
   );
 };
