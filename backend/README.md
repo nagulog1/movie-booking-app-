@@ -1,6 +1,6 @@
 # Movie Booking Backend
 
-Express.js API server with MongoDB for movie booking application.
+Express.js API server with Neon Postgres for movie booking application.
 
 ## Setup
 
@@ -12,7 +12,7 @@ npm install
 2. Create `.env` file:
 ```
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/movie-booking
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full
 JWT_SECRET=your_secret_key
 JWT_EXPIRE=7d
 NODE_ENV=development
@@ -27,14 +27,14 @@ npm start   # Production
 ## Environment Variables
 
 - `PORT` - Server port (default: 5000)
-- `MONGODB_URI` - MongoDB connection string
+- `DATABASE_URL` - Neon Postgres connection string
 - `JWT_SECRET` - Secret key for JWT tokens
 - `JWT_EXPIRE` - Token expiration time
 - `NODE_ENV` - Environment (development/production)
 
 ## Project Structure
 
-- `models/` - MongoDB schemas
+- `models/` - Neon Postgres schemas
 - `routes/` - API endpoints
 - `controllers/` - Business logic
 - `middleware/` - Authentication and error handling

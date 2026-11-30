@@ -7,18 +7,17 @@ exports.register = async (req, res) => {
     const { name, email, password } = req.body;
 
     // Check if user exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({ message: 'User already exists' });
     }
 
     // Create new user
-    const user = new User({ name, email, password });
-    await user.save();
+    const user = await User.create({ name, email, password });
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id },
+      { id: user.id },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRE }
     );
@@ -27,7 +26,7 @@ exports.register = async (req, res) => {
       success: true,
       message: 'User registered successfully',
       token,
-      user: { id: user._id, name: user.name, email: user.email }
+      user: { id: user.id, name: user.name, email: user.email }
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -44,14 +43,14 @@ exports.login = async (req, res) => {
     }
 
     // Find user and select password field
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findByEmail(email, { withPassword: true });
     
     if (!user) {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
     // Check password
-    const isMatch = await user.matchPassword(password);
+    const isMatch = await User.matchPassword(user, password);
     
     if (!isMatch) {
       return res.status(400).json({ message: 'Invalid credentials' });
@@ -59,7 +58,7 @@ exports.login = async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id },
+      { id: user.id },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRE }
     );
@@ -68,7 +67,7 @@ exports.login = async (req, res) => {
       success: true,
       message: 'Login successful',
       token,
-      user: { id: user._id, name: user.name, email: user.email }
+      user: { id: user.id, name: user.name, email: user.email }
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

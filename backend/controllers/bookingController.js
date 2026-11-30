@@ -19,22 +19,18 @@ exports.createBooking = async (req, res) => {
       return res.status(404).json({ message: 'Movie not found' });
     }
 
-    const booking = new Booking({
+    const booking = await Booking.create({
       ticketId: generateTicketId(),
-      user: req.userId,
-      movie: movieId,
+      userId: req.userId,
+      movieId,
       seats,
       showDate,
       showTime,
       totalPrice,
       theaterName: theaterName || 'PVR Cinemas',
       screenType: screenType || 'IMAX',
-      paymentMethod: paymentMethod || 'card',
-      paymentTime: new Date()
+      paymentMethod: paymentMethod || 'card'
     });
-
-    await booking.save();
-    await booking.populate('movie', 'title');
 
     res.status(201).json({
       success: true,
@@ -49,8 +45,7 @@ exports.createBooking = async (req, res) => {
 // Get user bookings
 exports.getMyBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find({ user: req.userId })
-      .populate('movie', 'title genre director posterImage');
+    const bookings = await Booking.findByUser(req.userId);
 
     res.status(200).json({
       success: true,
@@ -65,9 +60,7 @@ exports.getMyBookings = async (req, res) => {
 // Get all bookings (Admin only)
 exports.getAllBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find()
-      .populate('user', 'name email')
-      .populate('movie', 'title');
+    const bookings = await Booking.findAll();
 
     res.status(200).json({
       success: true,
@@ -82,16 +75,14 @@ exports.getAllBookings = async (req, res) => {
 // Get single booking
 exports.getBooking = async (req, res) => {
   try {
-    const booking = await Booking.findById(req.params.id)
-      .populate('movie')
-      .populate('user', 'name email');
+    const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
       return res.status(404).json({ message: 'Booking not found' });
     }
 
     // Check if user owns this booking
-    if (booking.user._id.toString() !== req.userId && req.userRole !== 'admin') {
+    if (booking.user._id !== req.userId && req.userRole !== 'admin') {
       return res.status(403).json({ message: 'Not authorized to view this booking' });
     }
 
@@ -113,17 +104,16 @@ exports.cancelBooking = async (req, res) => {
       return res.status(404).json({ message: 'Booking not found' });
     }
 
-    if (booking.user.toString() !== req.userId) {
+    if (booking.user._id !== req.userId) {
       return res.status(403).json({ message: 'Not authorized to cancel this booking' });
     }
 
-    booking.status = 'cancelled';
-    await booking.save();
+    const cancelled = await Booking.cancel(req.params.id);
 
     res.status(200).json({
       success: true,
       message: 'Booking cancelled successfully',
-      booking
+      booking: cancelled
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -3,25 +3,7 @@ const Movie = require('../models/Movie');
 // Get all movies
 exports.getAllMovies = async (req, res) => {
   try {
-    const { genre, sortBy } = req.query;
-    
-    let query = { isActive: true };
-    
-    if (genre) {
-      query.genre = genre;
-    }
-
-    let movies = Movie.find(query);
-
-    if (sortBy === 'rating') {
-      movies = movies.sort({ rating: -1 });
-    } else if (sortBy === 'releaseDate') {
-      movies = movies.sort({ releaseDate: -1 });
-    } else if (sortBy === 'price') {
-      movies = movies.sort({ price: 1 });
-    }
-
-    const result = await movies;
+    const result = await Movie.findActive(req.query);
 
     res.status(200).json({
       success: true,
@@ -54,8 +36,7 @@ exports.getMovie = async (req, res) => {
 // Create movie (Admin only)
 exports.createMovie = async (req, res) => {
   try {
-    const movie = new Movie(req.body);
-    await movie.save();
+    const movie = await Movie.create(req.body);
 
     res.status(201).json({
       success: true,
@@ -70,11 +51,7 @@ exports.createMovie = async (req, res) => {
 // Update movie (Admin only)
 exports.updateMovie = async (req, res) => {
   try {
-    const movie = await Movie.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    );
+    const movie = await Movie.update(req.params.id, req.body);
 
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' });
@@ -93,7 +70,7 @@ exports.updateMovie = async (req, res) => {
 // Delete movie (Admin only)
 exports.deleteMovie = async (req, res) => {
   try {
-    const movie = await Movie.findByIdAndDelete(req.params.id);
+    const movie = await Movie.remove(req.params.id);
 
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' });

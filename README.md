@@ -1,6 +1,6 @@
 # Movie Booking Web Application
 
-A full-stack movie booking application built with **React** (frontend) and **Express.js** with **MongoDB** (backend).
+A full-stack movie booking application built with **React** (frontend) and **Express.js** with **Neon Postgres** (backend).
 
 ## Features
 
@@ -15,7 +15,7 @@ A full-stack movie booking application built with **React** (frontend) and **Exp
 ```
 movie-booking/
 ├── backend/          # Express.js API server
-│   ├── models/       # MongoDB schemas (User, Movie, Booking)
+│   ├── models/       # Neon Postgres schemas (User, Movie, Booking)
 │   ├── routes/       # API endpoints
 │   ├── controllers/  # Business logic
 │   ├── middleware/   # Auth and error handlers
@@ -36,7 +36,7 @@ movie-booking/
 ## Prerequisites
 
 - **Node.js** (v14 or higher)
-- **MongoDB** (local or Atlas)
+- **Neon Postgres** (local or Atlas)
 - **npm** or **yarn**
 
 ## Installation & Setup
@@ -51,7 +51,7 @@ npm install
 Create a `.env` file in the backend folder:
 ```
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/movie-booking
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full
 JWT_SECRET=your_secret_key_here
 JWT_EXPIRE=7d
 NODE_ENV=development
@@ -101,13 +101,13 @@ The frontend will run on `http://localhost:3000`
 
 ## Default Credentials
 
-After setting up MongoDB, you can add sample movies using the admin API or MongoDB client.
+After setting up Neon Postgres, you can add sample movies using the admin API or Neon Postgres client.
 
 ## Technologies Used
 
 **Backend:**
 - Express.js
-- MongoDB
+- Neon Postgres
 - Mongoose
 - JWT (jsonwebtoken)
 - bcryptjs (password hashing)

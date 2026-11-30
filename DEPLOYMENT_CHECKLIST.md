@@ -20,7 +20,7 @@ Use this checklist to ensure smooth deployment of your Movie Booking app.
 ### Code Updates
 - [ ] Frontend API URL uses environment variable
 - [ ] Backend CORS configured for production
-- [ ] MongoDB connection uses Atlas cloud database
+- [ ] Neon Postgres connection uses Atlas cloud database
 
 ---
 
@@ -56,7 +56,7 @@ Use this checklist to ensure smooth deployment of your Movie Booking app.
 
 ### Environment Variables
 Add these in Render dashboard:
-- [ ] `MONGODB_URI` - Your MongoDB Atlas connection string
+- [ ] `DATABASE_URL` - Your Neon Postgres connection string
 - [ ] `JWT_SECRET` - Generate random string (use crypto)
 - [ ] `NODE_ENV` - Set to `production`
 - [ ] `PORT` - Set to `5000`
@@ -103,8 +103,8 @@ Add in Vercel dashboard:
 - [ ] Update `FRONTEND_URL` environment variable with your Vercel URL
 - [ ] Save changes (triggers auto-redeploy)
 
-### Verify MongoDB Atlas
-- [ ] Login to MongoDB Atlas
+### Verify Neon Postgres
+- [ ] Login to Neon Postgres
 - [ ] Check Network Access allows `0.0.0.0/0` (all IPs)
 - [ ] Verify database user has read/write permissions
 
@@ -131,7 +131,7 @@ Visit your Vercel URL and test:
 ### Integration Tests
 - [ ] Frontend connects to backend (no CORS errors)
 - [ ] Can create bookings successfully
-- [ ] Data persists in MongoDB
+- [ ] Data persists in Neon Postgres
 - [ ] Authentication works end-to-end
 
 ---
@@ -144,7 +144,7 @@ Record your deployment URLs:
 Frontend: https://_____________________________.vercel.app
 Backend:  https://_____________________________.onrender.com
 API:      https://_____________________________.onrender.com/api
-MongoDB:  (Already on Atlas)
+Neon Postgres:  (Already on Atlas)
 ```
 
 ### Share Your App
@@ -156,7 +156,7 @@ MongoDB:  (Already on Atlas)
 - [ ] Add custom domain (Vercel & Render support this)
 - [ ] Set up monitoring/analytics
 - [ ] Configure email notifications
-- [ ] Update MongoDB password (was shared in chat)
+- [ ] Update Neon Postgres password (was shared in chat)
 
 ---
 
@@ -165,7 +165,7 @@ MongoDB:  (Already on Atlas)
 ### If backend isn't responding:
 1. Check Render logs for errors
 2. Verify all environment variables
-3. Test MongoDB connection from Atlas
+3. Test Neon Postgres connection from Atlas
 4. Check if service is sleeping (free tier)
 
 ### If frontend can't connect:

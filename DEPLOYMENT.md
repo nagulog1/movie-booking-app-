@@ -7,7 +7,7 @@ This guide will help you deploy your Movie Booking application to production usi
 - GitHub account (free)
 - Render account (free) - https://render.com
 - Vercel account (free) - https://vercel.com
-- MongoDB Atlas database (already configured)
+- Neon Postgres database (already configured)
 
 ---
 
@@ -60,7 +60,7 @@ In the Render dashboard, go to **Environment** section and add:
 
 | Key | Value |
 |-----|-------|
-| `MONGODB_URI` | `mongodb+srv://movieappuser:8838118264c%2Fnagul@cluster0.h5kzblv.mongodb.net/movie-booking?retryWrites=true&w=majority&appName=Cluster0` |
+| `DATABASE_URL` | `postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full` (from the Neon dashboard) |
 | `JWT_SECRET` | Your JWT secret (generate a random string) |
 | `NODE_ENV` | `production` |
 | `PORT` | `5000` |
@@ -149,7 +149,7 @@ You should see: `{"status":"Server is running"}`
 
 ## 🔒 Security Checklist
 
-- [ ] MongoDB Atlas Network Access is configured (0.0.0.0/0 or specific IPs)
+- [ ] Neon Postgres Network Access is configured (0.0.0.0/0 or specific IPs)
 - [ ] Environment variables are set correctly
 - [ ] JWT_SECRET is strong and unique
 - [ ] CORS is configured with your frontend URL
@@ -189,7 +189,7 @@ After deployment, save these URLs:
 |---------|-----|
 | **Frontend** | https://movie-booking-app.vercel.app |
 | **Backend API** | https://movie-booking-backend.onrender.com/api |
-| **MongoDB** | Already configured on Atlas |
+| **Neon Postgres** | Already configured on Atlas |
 
 ---
 
@@ -198,7 +198,7 @@ After deployment, save these URLs:
 ### Issue 1: Backend not responding
 - Check Render logs: Dashboard → Logs
 - Verify environment variables are set correctly
-- Ensure MongoDB Atlas allows connections from anywhere (0.0.0.0/0)
+- Ensure Neon Postgres allows connections from anywhere (0.0.0.0/0)
 
 ### Issue 2: CORS errors
 - Update `FRONTEND_URL` in Render environment variables
@@ -241,6 +241,6 @@ If you encounter issues:
 1. Check the deployment logs
 2. Verify all environment variables
 3. Test backend health endpoint
-4. Review MongoDB Atlas connection settings
+4. Review Neon Postgres connection settings
 
 Good luck with your deployment! 🚀

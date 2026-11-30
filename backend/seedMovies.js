@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const db = require('./db');
 const Movie = require('./models/Movie');
 require('dotenv').config();
 
@@ -13,7 +13,7 @@ const sampleMovies = [
     rating: 4.8,
     price: 250,
     cast: ['Leonardo DiCaprio', 'Marion Cotillard', 'Ellen Page'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Inception',
+    posterImage: 'https://via.placeholder.com/300x450?text=Inception',
     isActive: true
   },
   {
@@ -26,7 +26,7 @@ const sampleMovies = [
     rating: 4.9,
     price: 280,
     cast: ['Christian Bale', 'Heath Ledger', 'Aaron Eckhart'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=The+Dark+Knight',
+    posterImage: 'https://via.placeholder.com/300x450?text=The+Dark+Knight',
     isActive: true
   },
   {
@@ -39,7 +39,7 @@ const sampleMovies = [
     rating: 4.7,
     price: 300,
     cast: ['Matthew McConaughey', 'Anne Hathaway', 'Jessica Chastain'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Interstellar',
+    posterImage: 'https://via.placeholder.com/300x450?text=Interstellar',
     isActive: true
   },
   {
@@ -52,7 +52,7 @@ const sampleMovies = [
     rating: 4.9,
     price: 200,
     cast: ['Tim Robbins', 'Morgan Freeman'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Shawshank+Redemption',
+    posterImage: 'https://via.placeholder.com/300x450?text=Shawshank+Redemption',
     isActive: true
   },
   {
@@ -65,7 +65,7 @@ const sampleMovies = [
     rating: 4.6,
     price: 220,
     cast: ['John Travolta', 'Samuel L. Jackson', 'Uma Thurman'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Pulp+Fiction',
+    posterImage: 'https://via.placeholder.com/300x450?text=Pulp+Fiction',
     isActive: true
   },
   {
@@ -78,7 +78,7 @@ const sampleMovies = [
     rating: 4.5,
     price: 320,
     cast: ['Sam Worthington', 'Zoe Saldana', 'Sigourney Weaver'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Avatar',
+    posterImage: 'https://via.placeholder.com/300x450?text=Avatar',
     isActive: true
   },
   {
@@ -91,7 +91,7 @@ const sampleMovies = [
     rating: 4.8,
     price: 210,
     cast: ['Tom Hanks', 'Sally Field', 'Gary Sinise'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Forrest+Gump',
+    posterImage: 'https://via.placeholder.com/300x450?text=Forrest+Gump',
     isActive: true
   },
   {
@@ -104,7 +104,7 @@ const sampleMovies = [
     rating: 4.6,
     price: 260,
     cast: ['Keanu Reeves', 'Laurence Fishburne', 'Carrie-Anne Moss'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=The+Matrix',
+    posterImage: 'https://via.placeholder.com/300x450?text=The+Matrix',
     isActive: true
   },
   {
@@ -117,7 +117,7 @@ const sampleMovies = [
     rating: 4.7,
     price: 270,
     cast: ['Russell Crowe', 'Joaquin Phoenix', 'Lucilla'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Gladiator',
+    posterImage: 'https://via.placeholder.com/300x450?text=Gladiator',
     isActive: true
   },
   {
@@ -130,7 +130,7 @@ const sampleMovies = [
     rating: 4.4,
     price: 240,
     cast: ['Donald Glover', 'Beyonté', 'James Earl Jones'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=The+Lion+King',
+    posterImage: 'https://via.placeholder.com/300x450?text=The+Lion+King',
     isActive: true
   },
   {
@@ -143,7 +143,7 @@ const sampleMovies = [
     rating: 4.8,
     price: 350,
     cast: ['Robert Downey Jr.', 'Chris Evans', 'Mark Ruffalo'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Avengers+Endgame',
+    posterImage: 'https://via.placeholder.com/300x450?text=Avengers+Endgame',
     isActive: true
   },
   {
@@ -156,23 +156,15 @@ const sampleMovies = [
     rating: 4.5,
     price: 200,
     cast: ['Leonardo DiCaprio', 'Kate Winslet', 'Billy Zane'],
-    posterUrl: 'https://via.placeholder.com/300x450?text=Titanic',
+    posterImage: 'https://via.placeholder.com/300x450?text=Titanic',
     isActive: true
   }
 ];
 
 async function seedMovies() {
   try {
-    // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/movie-booking');
-    console.log('Connected to MongoDB');
-
-    // Clear existing movies
-    await Movie.deleteMany({});
-    console.log('Cleared existing movies');
-
-    // Insert sample movies
-    const result = await Movie.insertMany(sampleMovies);
+    // Replace existing movies with the sample set
+    const result = await Movie.replaceAll(sampleMovies);
     console.log(`✅ Successfully added ${result.length} movies to the database!`);
     
     console.log('\n📽️ Movies added:');
@@ -180,6 +172,7 @@ async function seedMovies() {
       console.log(`${index + 1}. ${movie.title} (${movie.genre}) - ₹${movie.price}`);
     });
 
+    await db.pool.end();
     process.exit(0);
   } catch (error) {
     console.error('❌ Error seeding movies:', error);

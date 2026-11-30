@@ -1,51 +1,31 @@
-const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const db = require('../db');
 
-const userSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: [true, 'Please provide a name'],
-    trim: true
-  },
-  email: {
-    type: String,
-    required: [true, 'Please provide an email'],
-    unique: true,
-    lowercase: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email']
-  },
-  password: {
-    type: String,
-    required: [true, 'Please provide a password'],
-    minlength: 6,
-    select: false
-  },
-  role: {
-    type: String,
-    enum: ['user', 'admin'],
-    default: 'user'
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
+const toUser = (r) => r && ({
+  _id: r.id, id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at,
 });
 
-// Hash password before saving
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) {
-    return next();
-  }
-  
-  const bcrypt = require('bcryptjs');
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
-
-// Method to compare password
-userSchema.methods.matchPassword = async function(enteredPassword) {
-  const bcrypt = require('bcryptjs');
-  return await bcrypt.compare(enteredPassword, this.password);
+exports.findByEmail = async (email, { withPassword = false } = {}) => {
+  const { rows } = await db.query('SELECT * FROM users WHERE email = $1', [String(email).toLowerCase()]);
+  if (!rows[0]) return null;
+  const user = toUser(rows[0]);
+  if (withPassword) user.password = rows[0].password;
+  return user;
 };
 
-module.exports = mongoose.model('User', userSchema);
+exports.findById = async (id) => {
+  const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [id]);
+  return toUser(rows[0]);
+};
+
+exports.create = async ({ name, email, password }) => {
+  if (!password || password.length < 6) throw new Error('Password must be at least 6 characters');
+  const hash = await bcrypt.hash(password, 10);
+  const { rows } = await db.query(
+    'INSERT INTO users (name, email, password) VALUES ($1, $2, $3) RETURNING *',
+    [String(name).trim(), String(email).toLowerCase(), hash]
+  );
+  return toUser(rows[0]);
+};
+
+exports.matchPassword = (user, entered) => bcrypt.compare(entered, user.password);

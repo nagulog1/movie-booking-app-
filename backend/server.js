@@ -1,6 +1,6 @@
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
+const db = require('./db');
 const cors = require('cors');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -15,13 +15,11 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 
-// Database connection
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('MongoDB connected successfully');
-  })
+// Database connection check
+db.query('SELECT 1')
+  .then(() => console.log('Neon Postgres connected successfully'))
   .catch((err) => {
-    console.error('MongoDB connection error:', err);
+    console.error('Database connection error:', err);
     process.exit(1);
   });
 

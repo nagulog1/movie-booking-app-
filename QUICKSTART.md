@@ -2,7 +2,7 @@
 
 ## 1️⃣ Prerequisites
 - Node.js (v14+)
-- MongoDB (local or MongoDB Atlas account)
+- Neon Postgres (local or Neon Postgres account)
 - npm or yarn
 
 ## 2️⃣ Install Dependencies
@@ -22,15 +22,15 @@ Create `.env` file in the `backend` folder:
 
 ```
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/movie-booking
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full
 JWT_SECRET=your_secure_secret_key_123
 JWT_EXPIRE=7d
 NODE_ENV=development
 ```
 
-For MongoDB Atlas (cloud):
+For Neon Postgres (cloud):
 ```
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/movie-booking
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full
 ```
 
 ## 4️⃣ Start the Application
@@ -89,7 +89,7 @@ Content-Type: application/json
 ```
 movie booking/
 ├── backend/              # Express.js API
-│   ├── models/          # MongoDB schemas
+│   ├── models/          # Neon Postgres schemas
 │   ├── routes/          # API routes
 │   ├── controllers/      # Business logic
 │   ├── middleware/       # Auth & error handling
@@ -122,8 +122,8 @@ movie booking/
 
 ## 🔧 Troubleshooting
 
-**MongoDB Connection Error:**
-- Ensure MongoDB is running locally or update connection string in `.env`
+**Neon Postgres Connection Error:**
+- Ensure Neon Postgres is running locally or update connection string in `.env`
 
 **Frontend can't reach backend:**
 - Check backend is running on port 5000
@@ -137,7 +137,7 @@ movie booking/
 
 - [Express.js Docs](https://expressjs.com)
 - [React Docs](https://react.dev)
-- [MongoDB Docs](https://docs.mongodb.com)
+- [Neon Postgres Docs](https://docs.mongodb.com)
 - [JWT Guide](https://jwt.io)
 
 Happy coding! 🎬
